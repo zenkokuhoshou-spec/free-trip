@@ -954,6 +954,7 @@ function showTripDays(id){
 </div>
 
 <div id="scheduleOverview" class="plan-summary"></div>
+<div class="panel"><h3>👟 てくてく旅行マップ</h3><button type="button" onclick="openWalkMap()">旅行マップを開く</button><div id="walkPanel" hidden><label>日程</label><select id="walkDate"></select><p>予定ごとに地図で位置を指定してください。</p><div id="walkStops"></div><div id="walkMap" style="height:340px;border-radius:12px;background:#eee"></div><p id="walkStatus" aria-live="polite"></p><button type="button" onclick="closeWalkMap()">地図を閉じる</button></div></div>
 
 <div id="scheduleForm" class="panel">
 
@@ -1877,6 +1878,21 @@ fp.addEventListener('change',showLocal);
 window.findFood=function(){const place=[fp.value,val('foodCity')].filter(Boolean).join(' ');if(!place){alert('都道府県またはエリアを入力してください。');return;}const q=[place,val('foodType'),val('foodKeyword'),val('foodBudget')].filter(Boolean).join(' ');const box=el('foodLinks');box.replaceChildren(scheduleElement('h3',q),spotLink('Googleマップで探す','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)),spotLink('食べログの飲食店を検索','https://www.google.com/search?q='+encodeURIComponent(q+' site:tabelog.com')),spotLink('ぐるなびの飲食店を検索','https://www.google.com/search?q='+encodeURIComponent(q+' site:gnavi.co.jp')));};
 window.addFood=function(){const name=val('foodName'),url=val('foodUrl'),meal=val('foodMeal');if(!name){alert('店名を入力してください。');return;}if(!validScheduleUrl(url)){alert('URLを確認してください。');return;}const times={朝食:'08:00',昼食:'12:00',夕食:'18:00',カフェ:'15:00'};addSpot({name,prefecture:fp.value,city:val('foodAddress')||val('foodCity'),category:meal,scheduleCategory:meal,startTime:times[meal],recommendedMinutes:meal==='夕食'?90:60,bookingUrl:url});};
 const previous=coming;coming=function(name){if(name==='グルメ'){closePlanPage();el('foodSearch').hidden=false;if(document.getElementById('pref').value)fp.value=document.getElementById('pref').value;showLocal();go('foodSearch');}else previous(name);};
+})();
+</script>
+<script>
+(function(){
+let map,layer,selected=null,coords={},loading;
+const $=id=>document.getElementById(id);
+function load(){if(window.L)return Promise.resolve();if(!loading)loading=new Promise((resolve,reject)=>{const css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.append(css);const script=document.createElement('script');script.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';script.onload=resolve;script.onerror=()=>{loading=null;script.remove();reject(new Error('地図を読み込めませんでした'));};document.head.append(script);});return loading;}
+function key(){return 'freeTripMap:'+getScheduleTrip().id;}
+function items(){return [...(getScheduleTrip()?.schedule?.[$('walkDate').value]||[])].sort((a,b)=>timeMinutes(a.Start)-timeMinutes(b.Start));}
+function draw(fit){layer.clearLayers();const points=[];items().forEach((item,i)=>{const c=coords[item.id];if(!Array.isArray(c)||c.length!==2||!c.every(Number.isFinite))return;points.push(c);const label=document.createElement('span');label.textContent=(i+1)+' '+item.Name;L.circleMarker(c,{radius:8,color:'#426c58',fillOpacity:.9}).addTo(layer).bindTooltip(label);});if(points.length>1)L.polyline(points,{color:'#628b70',dashArray:'6 8'}).addTo(layer);if(fit&&points.length)map.fitBounds(L.latLngBounds(points),{padding:[35,35],maxZoom:15});}
+function render(fit=true){selected=null;const box=$('walkStops');box.replaceChildren();items().forEach((item,i)=>{const row=document.createElement('div');row.style.cssText='padding:8px 0;border-bottom:1px solid #ddd';row.append(scheduleElement('p',(i+1)+' '+item.Start+' '+item.Name+(coords[item.id]?' ✓':'')));row.append(scheduleButton('地図で位置を指定',()=>{selected=item.id;$('walkStatus').textContent=item.Name+' の位置を地図でタップしてください。';}),spotLink('場所を調べる','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(item.Place||item.Name)));if(coords[item.id])row.append(scheduleButton('位置を解除',()=>{delete coords[item.id];save();render(false);}));box.append(row);});if(!items().length)box.textContent='この日の予定はまだありません。';draw(fit);$('walkStatus').textContent='点線は予定順を示す直線です。実際の道路経路ではありません。';}
+function save(){try{localStorage.setItem(key(),JSON.stringify(coords));}catch(e){alert('位置を保存できませんでした。');}}
+window.openWalkMap=async function(){const plan=getScheduleTrip();if(!plan)return;$('walkPanel').hidden=false;$('walkStatus').textContent='地図を読み込み中…';try{await load();if(getScheduleTrip()!==plan||$('walkPanel').hidden)return;try{coords=JSON.parse(localStorage.getItem(key())||'{}')||{};}catch(e){coords={};}const d=$('walkDate');d.replaceChildren();scheduleDates(plan).forEach((date,i)=>d.add(new Option((i+1)+'日目 '+date,date)));if(!map){map=L.map('walkMap').setView([36.2,138.2],5);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);layer=L.layerGroup().addTo(map);map.on('click',e=>{if(!selected)return;coords[selected]=[e.latlng.lat,e.latlng.lng];save();render(false);});}d.onchange=()=>render();map.invalidateSize();render();}catch(e){$('walkStatus').textContent='地図を読み込めませんでした。通信環境を確認して再度お試しください。';}};
+window.closeWalkMap=function(){$('walkPanel').hidden=true;selected=null;};
+const previous=showTripDays;showTripDays=function(id){closeWalkMap();previous(id);};
 })();
 </script>
 </body>
