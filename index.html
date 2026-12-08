@@ -1,1 +1,465 @@
 
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#244c43">
+<title>自由旅行 | FREE TRIP</title>
+<style>
+*{box-sizing:border-box}
+:root{
+ --green:#244c43;
+ --gold:#b99a64;
+ --cream:#f7f5ef;
+ --text:#283c36;
+}
+body{
+ margin:0;
+ font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;
+ background:var(--cream);
+ color:var(--text);
+ padding-bottom:90px;
+}
+button,select,input{font:inherit}
+button,a,select{-webkit-tap-highlight-color:transparent}
+button{cursor:pointer}
+header{
+ background:white;
+ padding:16px 20px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ border-bottom:1px solid #e8e8e0;
+}
+.logo{
+ font-size:25px;
+ font-weight:800;
+ letter-spacing:3px;
+ color:var(--green);
+}
+.logo small{
+ display:block;
+ font-size:10px;
+ letter-spacing:5px;
+ margin-top:3px;
+}
+.tag{
+ font-size:11px;
+ color:#78867e;
+}
+.hero{
+ background:linear-gradient(145deg,#173c36,#52786b);
+ color:white;
+ padding:48px 24px 42px;
+ position:relative;
+ overflow:hidden;
+}
+.hero:before{
+ content:"";
+ position:absolute;
+ width:280px;
+ height:280px;
+ border:1px solid #ffffff25;
+ border-radius:50%;
+ right:-100px;
+ top:-90px;
+}
+.hero small{
+ letter-spacing:4px;
+ color:#e4cda2;
+}
+.hero h1{
+ font-size:32px;
+ line-height:1.6;
+ letter-spacing:3px;
+ margin:14px 0;
+}
+.hero p{
+ font-size:13px;
+ line-height:1.9;
+ color:#e3ede7;
+}
+.primary{
+ background:var(--green);
+ color:white;
+ border:0;
+ border-radius:10px;
+ padding:15px;
+ width:100%;
+ font-weight:bold;
+}
+.hero .primary{
+ background:#e9d5ad;
+ color:#244c43;
+ margin-top:15px;
+}
+main{
+ max-width:1000px;
+ margin:auto;
+ padding:20px 16px;
+}
+section{margin-bottom:30px}
+.heading{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ margin-bottom:15px;
+}
+.heading:before{
+ content:"";
+ width:4px;
+ height:24px;
+ background:var(--gold);
+ border-radius:4px;
+}
+h2{
+ font-size:19px;
+ margin:0;
+}
+.sub{
+ color:#829087;
+ font-size:10px;
+ letter-spacing:2px;
+}
+.panel{
+ background:white;
+ border:1px solid #e5e7df;
+ border-radius:15px;
+ padding:18px;
+ box-shadow:0 5px 20px #244c4308;
+}
+label{
+ display:block;
+ font-size:12px;
+ font-weight:bold;
+ margin:12px 0 7px;
+}
+select,input{
+ width:100%;
+ padding:13px;
+ border:1px solid #d9dfd7;
+ border-radius:8px;
+ background:#fafbf8;
+ color:var(--text);
+}
+.search-btn{margin-top:18px}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:10px;
+}
+.tile{
+ background:white;
+ border:1px solid #e4e7de;
+ border-radius:12px;
+ padding:18px 4px;
+ text-align:center;
+ color:var(--text);
+ font-size:11px;
+ font-weight:bold;
+}
+.tile span{
+ display:block;
+ font-size:27px;
+ margin-bottom:9px;
+}
+.regions{
+ display:grid;
+ grid-template-columns:repeat(2,1fr);
+ gap:10px;
+}
+.region{
+ border:0;
+ border-radius:12px;
+ padding:23px 15px;
+ text-align:left;
+ background:#e3ebe2;
+ color:#244c43;
+}
+.region strong{
+ display:block;
+ font-size:18px;
+ margin-bottom:7px;
+}
+.region small{font-size:10px}
+.region:nth-child(2n){background:#eae3d5}
+.chips{
+ display:flex;
+ flex-wrap:wrap;
+ gap:9px;
+}
+.chip{
+ border:1px solid #d6dfd5;
+ background:white;
+ border-radius:30px;
+ padding:11px 15px;
+ color:var(--text);
+ font-size:12px;
+}
+.chip.active{
+ background:var(--green);
+ color:white;
+}
+nav{
+ position:fixed;
+ bottom:0;
+ left:0;
+ right:0;
+ background:white;
+ border-top:1px solid #ddd;
+ display:flex;
+ justify-content:space-around;
+ padding:10px 0 calc(10px + env(safe-area-inset-bottom));
+ z-index:100;
+}
+nav button{
+ border:0;
+ background:none;
+ color:#65786d;
+ font-size:10px;
+ width:20%;
+}
+nav span{
+ display:block;
+ font-size:22px;
+ margin-bottom:4px;
+}
+nav button:first-child{color:var(--green)}
+.notice{
+ font-size:11px;
+ color:#829087;
+ text-align:center;
+ line-height:1.8;
+}
+#result{margin-top:14px}
+.link{
+ display:block;
+ padding:13px 8px;
+ color:var(--green);
+ border-bottom:1px solid #eee;
+ text-decoration:none;
+ font-size:13px;
+}
+@media(min-width:700px){
+ .hero{padding:65px 12%}
+ .hero h1{font-size:44px}
+ .grid{grid-template-columns:repeat(6,1fr)}
+ .regions{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">自由旅行<small>FREE TRIP</small></div>
+ <div class="tag">国内旅行計画サービス</div>
+</header>
+
+<div class="hero">
+ <small>YOUR JOURNEY, YOUR RULES.</small>
+ <h1>旅は、もっと<br>自由でいい。</h1>
+ <p>行きたい場所へ、好きな時間に。<br>あなただけの旅行を、ここから。</p>
+ <button class="primary" onclick="go('search')">
+  旅の行き先を探す →
+ </button>
+</div>
+
+<main>
+
+<section id="search">
+ <div class="heading">
+  <div><h2>旅行先を探す</h2><div class="sub">FIND YOUR DESTINATION</div></div>
+ </div>
+ <div class="panel">
+  <label>エリア</label>
+  <select id="area" onchange="updatePrefs()">
+   <option value="">全国から探す</option>
+  </select>
+  <label>都道府県</label>
+  <select id="pref">
+   <option value="">都道府県を選択</option>
+  </select>
+  <label>旅行の目的</label>
+  <select id="purpose">
+   <option>観光</option>
+   <option>温泉</option>
+   <option>グルメ</option>
+   <option>絶景</option>
+   <option>自然</option>
+   <option>神社仏閣</option>
+   <option>テーマパーク</option>
+   <option>水族館</option>
+   <option>動物園</option>
+   <option>ドライブ</option>
+  </select>
+  <button class="primary search-btn" onclick="searchTrip()">旅行先を検索する</button>
+  <div id="result"></div>
+ </div>
+</section>
+
+<section id="tools">
+ <div class="heading">
+  <div><h2>旅の便利ツール</h2><div class="sub">TRAVEL TOOLS</div></div>
+ </div>
+ <div class="grid" id="toolGrid"></div>
+</section>
+
+<section id="regions">
+ <div class="heading">
+  <div><h2>エリアから探す</h2><div class="sub">EXPLORE JAPAN</div></div>
+ </div>
+ <div class="regions" id="regionGrid"></div>
+</section>
+
+<section>
+ <div class="heading">
+  <div><h2>旅行スタイル</h2><div class="sub">YOUR TRAVEL STYLE</div></div>
+ </div>
+ <div class="chips" id="styles"></div>
+</section>
+
+<section>
+ <div class="heading">
+  <div><h2>旅行計画</h2><div class="sub">MY TRAVEL PLAN</div></div>
+ </div>
+ <div class="panel">
+  <p>あなただけの旅行計画を作ろう。</p>
+  <button class="primary" onclick="coming('旅行計画')">＋ 新しい旅行計画</button>
+ </div>
+</section>
+
+<p class="notice">
+ 自由旅行 FREE TRIP<br>
+ 自分らしい旅を、もっと身近に。<br>
+ © 2026 FREE TRIP
+</p>
+</main>
+
+<nav>
+ <button onclick="window.scrollTo({top:0,behavior:'smooth'})"><span>⌂</span>ホーム</button>
+ <button onclick="go('search')"><span>⌕</span>探す</button>
+ <button onclick="coming('旅行計画')"><span>▤</span>旅行計画</button>
+ <button onclick="coming('お気に入り')"><span>♡</span>お気に入り</button>
+ <button onclick="coming('マイページ')"><span>♙</span>マイページ</button>
+</nav>
+
+<script>
+const areas={
+ "北海道":["北海道"],
+ "東北":["青森県","岩手県","宮城県","秋田県","山形県","福島県"],
+ "関東":["東京都","神奈川県","千葉県","埼玉県","茨城県","栃木県","群馬県"],
+ "中部":["新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県"],
+ "関西":["三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県"],
+ "中国":["鳥取県","島根県","岡山県","広島県","山口県"],
+ "四国":["徳島県","香川県","愛媛県","高知県"],
+ "九州・沖縄":["福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"]
+};
+const descriptions=[
+ "大自然と美食の旅",
+ "四季と温泉を楽しむ",
+ "街歩きと人気観光地",
+ "山々と歴史の風景",
+ "文化と食の旅",
+ "歴史と美しい海",
+ "島巡りと自然",
+ "温泉と南国リゾート"
+];
+const area=document.getElementById("area");
+const pref=document.getElementById("pref");
+
+Object.keys(areas).forEach(name=>{
+ area.add(new Option(name,name));
+});
+
+function updatePrefs(){
+ pref.innerHTML="";
+ pref.add(new Option("都道府県を選択",""));
+ const list=area.value?areas[area.value]:Object.values(areas).flat();
+ list.forEach(name=>pref.add(new Option(name,name)));
+ document.getElementById("result").replaceChildren();
+}
+updatePrefs();
+
+function go(id){
+ document.getElementById(id).scrollIntoView({behavior:"smooth"});
+}
+function coming(name){
+ alert(name+"は今後追加予定です。");
+}
+
+Object.keys(areas).forEach((name,i)=>{
+ const b=document.createElement("button");
+ b.className="region";
+ b.innerHTML="<strong>"+name+"</strong><small>"+descriptions[i]+"</small>";
+ b.onclick=()=>{
+  area.value=name;
+  updatePrefs();
+  go("search");
+ };
+ document.getElementById("regionGrid").appendChild(b);
+});
+
+const tools=[
+ ["📅","旅行計画"],
+ ["📍","観光地"],
+ ["🏨","ホテル・旅館"],
+ ["🍴","グルメ"],
+ ["🚃","交通手段"],
+ ["🎫","体験・レジャー"],
+ ["🗺️","モデルコース"],
+ ["💰","予算管理"],
+ ["🎒","持ち物リスト"],
+ ["☀️","天気予報"],
+ ["📖","旅行のしおり"],
+ ["♡","お気に入り"]
+];
+tools.forEach(([icon,name])=>{
+ const b=document.createElement("button");
+ b.className="tile";
+ b.innerHTML="<span>"+icon+"</span>"+name;
+ b.onclick=()=>name==="観光地"?go("search"):coming(name);
+ document.getElementById("toolGrid").appendChild(b);
+});
+
+const styles=[
+ "一人旅","夫婦・カップル","家族旅行",
+ "赤ちゃん連れ","友達旅行","高齢者同行",
+ "ペット同伴","日帰り旅行"
+];
+styles.forEach(name=>{
+ const b=document.createElement("button");
+ b.className="chip";
+ b.textContent=name;
+ b.onclick=()=>b.classList.toggle("active");
+ document.getElementById("styles").appendChild(b);
+});
+
+function searchTrip(){
+ const place=pref.value||area.value||"日本";
+ const purpose=document.getElementById("purpose").value;
+ const result=document.getElementById("result");
+ result.replaceChildren();
+ const heading=document.createElement("h3");
+ heading.textContent=place+"の"+purpose+"情報";
+ result.appendChild(heading);
+ const links=[
+ ["Googleマップで探す","https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(place+" "+purpose)],
+ ["観光情報を検索する","https://www.google.com/search?q="+encodeURIComponent(place+" "+purpose+" 観光")],
+ ["宿泊施設を検索する","https://www.google.com/search?q="+encodeURIComponent(place+" ホテル 旅館")],
+ ["公式観光情報を探す","https://www.google.com/search?q="+encodeURIComponent(place+" 観光協会 公式")]
+ ];
+ links.forEach(([name,url])=>{
+  const a=document.createElement("a");
+  a.className="link";
+  a.textContent=name+" ↗";
+  a.href=url;
+  a.target="_blank";
+  a.rel="noopener noreferrer";
+  result.appendChild(a);
+ });
+}
+</script>
+
+</body>
+</html>
