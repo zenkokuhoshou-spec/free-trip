@@ -832,3 +832,620 @@ function showTripDays(id){
  view.scrollIntoView({behavior:"smooth"});
 }
 </script>
+
+<style>
+.schedule-day{
+ background:white;
+ border:1px solid #dce5dc;
+ border-radius:14px;
+ padding:16px;
+ margin:15px 0;
+}
+.schedule-date{
+ color:#244c43;
+ font-size:17px;
+ font-weight:bold;
+}
+.schedule-total{
+ font-size:12px;
+ color:#718477;
+ margin:10px 0;
+}
+.schedule-item{
+ border-left:3px solid #b99a64;
+ background:#f7f8f4;
+ padding:14px;
+ margin:12px 0;
+ border-radius:0 10px 10px 0;
+}
+.schedule-time{
+ font-size:13px;
+ font-weight:bold;
+ color:#52786b;
+}
+.schedule-name{
+ font-size:17px;
+ font-weight:bold;
+ margin:8px 0;
+}
+.schedule-detail{
+ font-size:12px;
+ line-height:1.9;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+}
+.schedule-gap{
+ font-size:11px;
+ color:#829087;
+ padding:5px 14px;
+}
+.schedule-warning{
+ background:#fff1e4;
+ color:#a65a29;
+ padding:10px;
+ border-radius:8px;
+ font-size:12px;
+ margin:8px 0;
+}
+.schedule-add{
+ width:100%;
+ border:1px dashed #9caf9e;
+ background:#f5f8f3;
+ color:#244c43;
+ border-radius:9px;
+ padding:13px;
+ margin-top:10px;
+}
+.schedule-tag{
+ display:inline-block;
+ font-size:10px;
+ padding:4px 9px;
+ border-radius:20px;
+ background:#e4ebe1;
+ color:#244c43;
+}
+#schedulePage{
+ display:none;
+ max-width:900px;
+ margin:auto;
+ padding:20px 16px;
+}
+#schedulePage textarea{
+ width:100%;
+ min-height:80px;
+ padding:12px;
+ border:1px solid #d9dfd7;
+ border-radius:8px;
+ font:inherit;
+}
+#scheduleForm{
+ display:none;
+ margin:15px 0;
+}
+#schedulePage input{
+ min-width:0;
+}
+.schedule-map{
+ display:inline-block;
+ color:#244c43;
+ font-size:12px;
+ margin-top:8px;
+ margin-right:12px;
+}
+</style>
+
+<div id="schedulePage">
+
+<button class="plan-back" onclick="closeSchedulePage()">
+← 旅行計画へ戻る
+</button>
+
+<div class="heading" style="margin-top:22px">
+<div>
+<h2 id="scheduleTitle">旅行スケジュール</h2>
+<div class="sub">TRAVEL ITINERARY</div>
+</div>
+</div>
+
+<div id="scheduleOverview" class="plan-summary"></div>
+
+<div id="scheduleForm" class="panel">
+
+<h3 id="scheduleFormTitle">予定を追加</h3>
+
+<label>日付</label>
+<select id="scDate"></select>
+
+<div class="plan-row">
+<div>
+<label>開始時間</label>
+<input type="time" id="scStart" oninput="updateScheduleDuration()">
+</div>
+<div>
+<label>終了時間</label>
+<input type="time" id="scEnd" oninput="updateScheduleDuration()">
+</div>
+</div>
+
+<div id="scDuration" class="plan-summary"></div>
+
+<label>予定名</label>
+<input id="scName" placeholder="例：清水寺を観光する">
+
+<label>予定の分類</label>
+<select id="scCategory">
+<option>観光</option>
+<option>移動</option>
+<option>朝食</option>
+<option>昼食</option>
+<option>夕食</option>
+<option>カフェ</option>
+<option>宿泊</option>
+<option>チェックイン</option>
+<option>チェックアウト</option>
+<option>買い物</option>
+<option>体験・レジャー</option>
+<option>温泉</option>
+<option>休憩</option>
+<option>授乳・おむつ交換</option>
+<option>自由時間</option>
+<option>その他</option>
+</select>
+
+<label>施設名・住所</label>
+<input id="scPlace" placeholder="施設名や住所">
+
+<label>この予定までの移動手段</label>
+<select id="scTransport">
+<option>なし・未定</option>
+<option>徒歩</option>
+<option>自家用車</option>
+<option>レンタカー</option>
+<option>電車</option>
+<option>新幹線</option>
+<option>バス</option>
+<option>タクシー</option>
+<option>飛行機</option>
+<option>フェリー</option>
+<option>自転車</option>
+</select>
+
+<label>この予定までの移動時間（分）</label>
+<input type="number" id="scTravel" min="0" value="0">
+
+<label>予定費用（全員分・円）</label>
+<input type="number" id="scCost" min="0" value="0">
+
+<label>予約状況</label>
+<select id="scReservation">
+<option>予約不要</option>
+<option>未予約</option>
+<option>予約済み</option>
+<option>支払い済み</option>
+<option>確認が必要</option>
+</select>
+
+<label>予約番号</label>
+<input id="scNumber" placeholder="予約番号など">
+
+<label>関連URL</label>
+<input type="url" id="scUrl" placeholder="https://">
+
+<label>メモ</label>
+<textarea id="scMemo" placeholder="営業時間、集合場所、注意事項など"></textarea>
+
+<button class="primary" onclick="saveScheduleItem()">
+予定を保存する
+</button>
+
+<button class="plan-back" style="width:100%;margin-top:10px" onclick="cancelScheduleForm()">
+キャンセル
+</button>
+
+</div>
+
+<div id="scheduleDays"></div>
+
+</div>
+
+<script>
+let activeScheduleTrip=null;
+let editingScheduleId=null;
+let editingScheduleDate=null;
+
+const scFields=[
+ "Start","End","Name","Category",
+ "Place","Transport","Travel","Cost",
+ "Reservation","Number","Url","Memo"
+];
+
+function scField(name){
+ return document.getElementById("sc"+name);
+}
+
+function getScheduleTrip(){
+ return tripPlans.find(p=>p.id===activeScheduleTrip);
+}
+
+function timeMinutes(time){
+ if(!/^\d{2}:\d{2}$/.test(time||""))return NaN;
+ const parts=time.split(":").map(Number);
+ if(parts[0]>23||parts[1]>59)return NaN;
+ return parts[0]*60+parts[1];
+}
+
+function durationText(minutes){
+ const h=Math.floor(minutes/60);
+ const m=minutes%60;
+ return (h?h+"時間":"")+(m?m+"分":"")||"0分";
+}
+
+function scheduleDates(plan){
+ const dates=[];
+ const days=tripDays(plan.Start,plan.End);
+ for(let i=0;i<days;i++){
+  dates.push(new Date(Date.parse(plan.Start)+i*86400000).toISOString().slice(0,10));
+ }
+ return dates;
+}
+
+function scheduleElement(tag,text,className){
+ const el=document.createElement(tag);
+ if(text!==undefined)el.textContent=text;
+ if(className)el.className=className;
+ return el;
+}
+
+function scheduleButton(text,action,className){
+ const b=scheduleElement("button",text,className);
+ b.onclick=action;
+ return b;
+}
+
+function showTripDays(id){
+ const plan=tripPlans.find(p=>p.id===id);
+ if(!plan)return;
+
+ activeScheduleTrip=id;
+ document.querySelector("main").style.display="none";
+ document.querySelector(".hero").style.display="none";
+ document.getElementById("planPage").style.display="none";
+ document.getElementById("schedulePage").style.display="block";
+
+ document.getElementById("scheduleTitle").textContent=plan.Title;
+ cancelScheduleForm();
+ renderSchedule();
+ window.scrollTo(0,0);
+}
+
+function closeSchedulePage(){
+ document.getElementById("schedulePage").style.display="none";
+ cancelScheduleForm();
+ openPlanPage();
+}
+
+function openScheduleForm(date,item){
+ const plan=getScheduleTrip();
+ if(!plan)return;
+
+ editingScheduleId=item?.id||null;
+ editingScheduleDate=item?date:null;
+
+ const dateSelect=document.getElementById("scDate");
+ dateSelect.replaceChildren();
+
+ scheduleDates(plan).forEach((d,i)=>{
+  dateSelect.add(new Option((i+1)+"日目 "+d,d));
+ });
+
+ dateSelect.value=date;
+
+ scFields.forEach(name=>scField(name).value="");
+
+ scField("Start").value="09:00";
+ scField("End").value="10:00";
+ scField("Category").value="観光";
+ scField("Transport").value="なし・未定";
+ scField("Travel").value=0;
+ scField("Cost").value=0;
+ scField("Reservation").value="予約不要";
+
+ if(item){
+  scFields.forEach(name=>{
+   scField(name).value=item[name]??"";
+  });
+ }
+
+ document.getElementById("scheduleFormTitle").textContent=item?"予定を編集":"予定を追加";
+ document.getElementById("scheduleForm").style.display="block";
+ updateScheduleDuration();
+ document.getElementById("scheduleForm").scrollIntoView({behavior:"smooth"});
+}
+
+function updateScheduleDuration(){
+ const start=timeMinutes(scField("Start").value);
+ const end=timeMinutes(scField("End").value);
+ const diff=end-start;
+
+ document.getElementById("scDuration").textContent=
+ Number.isFinite(diff)&&diff>0
+ ?"予定時間："+durationText(diff)
+ :"開始・終了時間を確認してください。";
+}
+
+function cancelScheduleForm(){
+ document.getElementById("scheduleForm").style.display="none";
+ editingScheduleId=null;
+ editingScheduleDate=null;
+}
+
+function validScheduleUrl(value){
+ if(!value)return true;
+ try{
+  const url=new URL(value);
+  return ["http:","https:"].includes(url.protocol);
+ }catch(e){
+  return false;
+ }
+}
+
+function persistSchedule(next){
+ try{
+  localStorage.setItem("freeTripPlans",JSON.stringify(next));
+  tripPlans=next;
+  return true;
+ }catch(e){
+  alert("保存できませんでした。");
+  return false;
+ }
+}
+
+function saveScheduleItem(){
+ const plan=getScheduleTrip();
+ if(!plan)return;
+
+ const date=document.getElementById("scDate").value;
+ const item={};
+
+ scFields.forEach(name=>item[name]=scField(name).value.trim());
+
+ const start=timeMinutes(item.Start);
+ const end=timeMinutes(item.End);
+
+ if(!item.Name){
+  alert("予定名を入力してください。");
+  return;
+ }
+
+ if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start){
+  alert("終了時間は開始時間より後にしてください。");
+  return;
+ }
+
+ if(!scheduleDates(plan).includes(date)){
+  alert("日付を確認してください。");
+  return;
+ }
+
+ if(["Travel","Cost"].some(name=>!Number.isInteger(Number(item[name]))||Number(item[name])<0)){
+  alert("移動時間と費用は0以上の整数で入力してください。");
+  return;
+ }
+
+ if(!validScheduleUrl(item.Url)){
+  alert("URLはhttpまたはhttpsから入力してください。");
+  return;
+ }
+
+ item.id=editingScheduleId||Date.now().toString()+Math.random().toString(36).slice(2,7);
+
+ const schedule=JSON.parse(JSON.stringify(plan.schedule||{}));
+
+ if(editingScheduleId&&editingScheduleDate){
+  schedule[editingScheduleDate]=(schedule[editingScheduleDate]||[]).filter(s=>s.id!==editingScheduleId);
+ }
+
+ if(!schedule[date])schedule[date]=[];
+
+ const overlap=schedule[date].some(s=>
+  start<timeMinutes(s.End)&&end>timeMinutes(s.Start)
+ );
+
+ if(overlap&&!confirm("他の予定と時間が重複しています。このまま保存しますか？")){
+  return;
+ }
+
+ schedule[date].push(item);
+
+ const next=tripPlans.map(p=>
+  p.id===plan.id?{...p,schedule,updatedAt:new Date().toISOString()}:p
+ );
+
+ if(!persistSchedule(next))return;
+
+ cancelScheduleForm();
+ renderSchedule();
+
+ document.getElementById("schedule-day-"+date)?.scrollIntoView({behavior:"smooth"});
+}
+
+function removeScheduleItem(date,id){
+ const plan=getScheduleTrip();
+ if(!plan||!confirm("この予定を削除しますか？"))return;
+
+ const schedule=JSON.parse(JSON.stringify(plan.schedule||{}));
+ schedule[date]=(schedule[date]||[]).filter(s=>s.id!==id);
+
+ const next=tripPlans.map(p=>
+  p.id===plan.id?{...p,schedule}:p
+ );
+
+ if(persistSchedule(next)){
+  cancelScheduleForm();
+  renderSchedule();
+ }
+}
+
+function renderSchedule(){
+ const plan=getScheduleTrip();
+ if(!plan)return;
+
+ const box=document.getElementById("scheduleDays");
+ box.replaceChildren();
+
+ const dates=scheduleDates(plan);
+ let totalCost=0;
+ let totalItems=0;
+
+ const icons={
+  "観光":"📍",
+  "移動":"🚃",
+  "朝食":"🍳",
+  "昼食":"🍴",
+  "夕食":"🍽️",
+  "カフェ":"☕",
+  "宿泊":"🏨",
+  "チェックイン":"🛎️",
+  "チェックアウト":"🧳",
+  "買い物":"🛍️",
+  "体験・レジャー":"🎫",
+  "温泉":"♨️",
+  "休憩":"🪑",
+  "授乳・おむつ交換":"🍼",
+  "自由時間":"🌿"
+ };
+
+ dates.forEach((date,index)=>{
+
+  const items=[...(plan.schedule?.[date]||[])].sort((a,b)=>timeMinutes(a.Start)-timeMinutes(b.Start));
+
+  const day=scheduleElement("div",undefined,"schedule-day");
+  day.id="schedule-day-"+date;
+
+  const dateLabel=new Date(date).toLocaleDateString("ja-JP",{
+   month:"long",
+   day:"numeric",
+   weekday:"short",
+   timeZone:"UTC"
+  });
+
+  day.appendChild(scheduleElement("div",(index+1)+"日目 ｜ "+dateLabel,"schedule-date"));
+
+  const cost=items.reduce((sum,s)=>sum+Number(s.Cost||0),0);
+
+  totalCost+=cost;
+  totalItems+=items.length;
+
+  day.appendChild(scheduleElement("div","予定 "+items.length+"件 ／ 費用 "+cost.toLocaleString()+"円","schedule-total"));
+
+  if(!items.length){
+   day.appendChild(scheduleElement("p","まだ予定がありません。","plan-empty"));
+  }
+
+  let previousEnd=null;
+
+  items.forEach((item)=>{
+
+   const start=timeMinutes(item.Start);
+   const end=timeMinutes(item.End);
+   const travel=Number(item.Travel||0);
+
+   if(previousEnd!==null){
+    const gap=start-previousEnd;
+
+    if(gap<0){
+     day.appendChild(scheduleElement("div","⚠ 他の予定と"+durationText(-gap)+"以上重複しています。","schedule-warning"));
+    }else if(gap<travel){
+     day.appendChild(scheduleElement("div","⚠ 移動時間が"+durationText(travel-gap)+"不足しています。","schedule-warning"));
+    }else{
+     const free=gap-travel;
+     if(travel>0){
+      day.appendChild(scheduleElement("div","↓ 移動 "+durationText(travel)+"（"+item.Transport+"）","schedule-gap"));
+     }
+     if(free>0){
+      day.appendChild(scheduleElement("div","空き時間："+durationText(free),"schedule-gap"));
+     }
+    }
+   }
+
+   const card=scheduleElement("div",undefined,"schedule-item");
+
+   card.appendChild(scheduleElement("div",item.Start+" 〜 "+item.End+" ／ "+durationText(end-start),"schedule-time"));
+
+   card.appendChild(scheduleElement("div",(icons[item.Category]||"📌")+" "+item.Name,"schedule-name"));
+
+   card.appendChild(scheduleElement("span",item.Category,"schedule-tag"));
+
+   const details=[];
+
+   if(item.Place)details.push("場所："+item.Place);
+   if(travel>0)details.push("移動："+item.Transport+" "+travel+"分");
+
+   details.push("費用："+Number(item.Cost||0).toLocaleString()+"円");
+   details.push("予約："+item.Reservation);
+
+   if(item.Number)details.push("予約番号："+item.Number);
+   if(item.Memo)details.push("メモ："+item.Memo);
+
+   card.appendChild(scheduleElement("p",details.join("\n"),"schedule-detail"));
+
+   if(item.Place){
+    const map=scheduleElement("a","地図で確認 ↗","schedule-map");
+    map.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(item.Place);
+    map.target="_blank";
+    map.rel="noopener noreferrer";
+    card.appendChild(map);
+   }
+
+   if(item.Url&&validScheduleUrl(item.Url)){
+    const link=scheduleElement("a","関連サイト ↗","schedule-map");
+    link.href=item.Url;
+    link.target="_blank";
+    link.rel="noopener noreferrer";
+    card.appendChild(link);
+   }
+
+   const actions=scheduleElement("div",undefined,"plan-actions");
+
+   actions.append(
+    scheduleButton("編集",()=>openScheduleForm(date,item)),
+    scheduleButton("削除",()=>removeScheduleItem(date,item.id),"delete")
+   );
+
+   card.appendChild(actions);
+   day.appendChild(card);
+
+   previousEnd=previousEnd===null?end:Math.max(previousEnd,end);
+  });
+
+  day.appendChild(scheduleButton("＋ この日の予定を追加",()=>openScheduleForm(date),"schedule-add"));
+
+  box.appendChild(day);
+ });
+
+ const budget=Number(plan.Budget||0);
+
+ document.getElementById("scheduleOverview").textContent=
+ dates.length+"日間 ／ 予定 "+totalItems+"件 ／ 登録費用 "+totalCost.toLocaleString()+"円"+
+ (budget>0?" ／ 予算残額 "+(budget-totalCost).toLocaleString()+"円":"");
+}
+
+const previousOpenPlanPage=openPlanPage;
+openPlanPage=function(){
+ document.getElementById("schedulePage").style.display="none";
+ previousOpenPlanPage();
+};
+
+const previousClosePlanPage=closePlanPage;
+closePlanPage=function(){
+ document.getElementById("schedulePage").style.display="none";
+ previousClosePlanPage();
+};
+
+document.querySelectorAll("nav button")[0].onclick=closePlanPage;
+
+document.querySelectorAll("nav button")[1].onclick=function(){
+ closePlanPage();
+ go("search");
+};
+</script>
