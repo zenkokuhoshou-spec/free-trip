@@ -505,7 +505,7 @@ function searchTrip(){
 <input id="tripFrom" placeholder="例：東京都">
 
 <label>目的地</label>
-<input id="tripTo" placeholder="例：京都府京都市">
+<input id="tripTo" placeholder="例：京都府京都市" list="tripDestinations"><datalist id="tripDestinations"></datalist>
 
 <div class="plan-row">
 <div>
@@ -568,7 +568,7 @@ function searchTrip(){
 <div id="tripSummary" class="plan-summary"></div>
 
 <button class="primary" onclick="saveTrip()">旅行計画を保存する</button>
-<button class="plan-back" style="width:100%;margin-top:10px" onclick="document.getElementById('planForm').style.display='none'">キャンセル</button>
+<button class="plan-back" style="width:100%;margin-top:10px" onclick="pendingSpot=null;document.getElementById('planForm').style.display='none'">キャンセル</button>
 </div>
 
 <div id="savedPlans"></div>
@@ -1817,7 +1817,23 @@ if(typeof applyTravelPhotos==="function"){try{applyTravelPhotos();}catch(e){cons
 const oldSearchTrip=searchTrip;
 let favorites=[];try{favorites=JSON.parse(localStorage.getItem('freeTripFavorites')||'[]');if(!Array.isArray(favorites))favorites=[];}catch(e){}
 function spotLink(label,url){const a=scheduleElement('a',label,'schedule-map');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
-function addSpot(s){if(!tripPlans.length){alert('先に旅行計画を作成してください。');openPlanPage();newPlan();return;}const box=document.getElementById('spotPicker');box.replaceChildren();box.hidden=false;box.append(scheduleElement('h3',s.name+'を予定に追加'));const sel=document.createElement('select');tripPlans.forEach(p=>sel.add(new Option(p.Title,p.id)));box.append(sel);box.append(scheduleButton('日程・時間を設定する',()=>{box.hidden=true;showTripDays(sel.value);const p=getScheduleTrip();openScheduleForm(scheduleDates(p)[0]);scField('Name').value=s.name;scField('Place').value=s.prefecture+' '+s.city+' '+s.name;scField('Category').value=s.category==='温泉'?'温泉':'観光';scField('Reservation').value='確認が必要';scField('End').value=String(Math.floor((540+s.recommendedMinutes)/60)).padStart(2,'0')+':'+String((540+s.recommendedMinutes)%60).padStart(2,'0');updateScheduleDuration();} ,'primary'),scheduleButton('キャンセル',()=>box.hidden=true,'plan-back'));box.scrollIntoView({behavior:'smooth'});}
+let pendingSpot=null;
+const destList=document.getElementById('tripDestinations');
+[...Object.values(areas).flat(),...window.TRAVEL_SPOTS.map(s=>s.prefecture+' '+s.name)].forEach(v=>{const o=document.createElement('option');o.value=v;destList.append(o);});
+function addSpot(s){
+ if(!tripPlans.length){pendingSpot=s;openPlanPage();newPlan();tripField('To').value=s.prefecture+' '+s.name;tripField('Title').value=s.prefecture+'旅行';return;}
+ const box=document.getElementById('spotPicker');box.replaceChildren();box.hidden=false;box.style.maxHeight='65vh';box.style.overflowY='auto';
+ box.append(scheduleElement('h3',s.name+'を予定に追加'));
+ const sel=document.createElement('select'), date=document.createElement('select'), start=document.createElement('input'), mins=document.createElement('input');
+ start.type='time';start.value='09:00';mins.type='number';mins.min=1;mins.max=1439;mins.value=s.recommendedMinutes;
+ tripPlans.forEach(p=>sel.add(new Option(p.Title,p.id)));
+ function dates(){date.replaceChildren();scheduleDates(tripPlans.find(p=>p.id===sel.value)).forEach((d,i)=>date.add(new Option((i+1)+'日目 '+d,d)));}sel.onchange=dates;dates();
+ [['旅行計画',sel],['旅行日',date],['開始時間',start],['滞在時間（分）',mins]].forEach(([t,e])=>box.append(scheduleElement('label',t),e));
+ box.append(scheduleButton('予定を確認する',()=>{const m=timeMinutes(start.value),n=Number(mins.value),end=m+n;if(!Number.isFinite(m)||!Number.isInteger(n)||n<1||end>=1440){alert('同じ日付内で開始時間と滞在時間を設定してください。');return;}box.hidden=true;showTripDays(sel.value);openScheduleForm(date.value);scField('Name').value=s.name;scField('Place').value=s.prefecture+' '+s.city+' '+s.name;scField('Category').value=s.category==='温泉'?'温泉':'観光';scField('Reservation').value='確認が必要';scField('Start').value=start.value;scField('End').value=String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0');updateScheduleDuration();},'primary'),scheduleButton('キャンセル',()=>box.hidden=true,'plan-back'));
+}
+const saveTripBeforeSpot=saveTrip;
+saveTrip=function(){const before=tripPlans;saveTripBeforeSpot();if(pendingSpot&&before!==tripPlans){const s=pendingSpot;pendingSpot=null;addSpot(s);}};
+
 function renderSpots(list,box){list.forEach(s=>{const c=scheduleElement('article',undefined,'plan-card');if(s.image&&s.imageLicense&&s.imageSource&&validScheduleUrl(s.image)&&validScheduleUrl(s.imageSource)){const im=document.createElement('img');im.src=s.image;im.alt=s.name;im.loading='lazy';im.style.cssText='width:100%;max-height:220px;object-fit:cover;border-radius:8px';c.append(im,spotLink((s.imageCredit||'写真')+' / '+s.imageLicense,s.imageSource));}c.append(scheduleElement('h3',s.name),scheduleElement('span',s.category,'schedule-tag'),scheduleElement('p',s.prefecture+' '+s.city+' ／ 滞在目安 '+durationText(s.recommendedMinutes)),scheduleElement('p','営業時間・料金：'+(s.openingHours||'要確認')+' ／ '+(s.admissionFee||'要確認')),spotLink('地図 ↗',s.mapUrl),spotLink('公式情報を検索 ↗',s.searchUrl));const actions=scheduleElement('div',undefined,'plan-actions');const fav=scheduleButton(favorites.includes(s.id)?'♥ 登録済み':'♡ お気に入り',()=>{const next=favorites.includes(s.id)?favorites.filter(x=>x!==s.id):[...favorites,s.id];try{localStorage.setItem('freeTripFavorites',JSON.stringify(next));favorites=next;fav.textContent=favorites.includes(s.id)?'♥ 登録済み':'♡ お気に入り';}catch(e){alert('保存できませんでした。');}});actions.append(fav,scheduleButton('＋ 旅行予定に追加',()=>addSpot(s)));c.append(actions);box.append(c);});}
 searchTrip=function(){oldSearchTrip();const box=document.getElementById('result');const purpose=document.getElementById('purpose').value;const cats={自然:['自然','公園'],絶景:['絶景','自然'],ドライブ:['ドライブ','絶景','自然'],テーマパーク:['テーマパーク','体験']};const list=window.TRAVEL_SPOTS.filter(s=>(!pref.value||s.prefecture===pref.value)&&(!area.value||areas[area.value].includes(s.prefecture))&&(purpose==='観光'||(cats[purpose]||[purpose]).includes(s.category)));const results=document.createElement('div');results.append(scheduleElement('h3','登録観光地 '+list.length+'件'));if(!list.length)results.append(scheduleElement('p','該当する登録観光地はまだありません。下の外部検索もご利用ください。'));renderSpots(list,results);box.insertBefore(results,box.children[1]||null);};
 const oldComing2=coming;coming=function(name){if(name==='お気に入り'){closePlanPage();const box=document.getElementById('result');box.replaceChildren(scheduleElement('h3','お気に入りの観光地'));const list=window.TRAVEL_SPOTS.filter(s=>favorites.includes(s.id));if(!list.length)box.append(scheduleElement('p','まだ登録されていません。'));renderSpots(list,box);go('search');}else oldComing2(name);};
