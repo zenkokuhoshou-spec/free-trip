@@ -248,7 +248,7 @@ nav button:first-child{color:var(--green)}
  .regions{grid-template-columns:repeat(4,1fr)}
 }
 </style>
-</head>
+<style>.walk-pair{display:flex;gap:2px;align-items:center;justify-content:center;height:50px;filter:drop-shadow(0 2px 2px #0004)}.walk-pair span{display:block}.walk-running .walk-pair span{animation:walkStep .65s infinite ease-in-out}.walk-running .walk-pair span:nth-child(2){animation-delay:-.325s}@keyframes walkStep{0%,100%{transform:translateY(7px) rotate(-5deg)}50%{transform:translateY(-8px) rotate(5deg)}}@media(prefers-reduced-motion:reduce){.walk-running .walk-pair span{animation:none}}</style></head>
 <body>
 
 <header>
@@ -954,7 +954,7 @@ function showTripDays(id){
 </div>
 
 <div id="scheduleOverview" class="plan-summary"></div>
-<div class="panel"><h3>👟 てくてく旅行マップ</h3><button type="button" onclick="openWalkMap()">旅行マップを開く</button><div id="walkPanel" hidden><label>日程</label><select id="walkDate"></select><p>施設名・住所から位置を検索するか、地図をタップして登録できます。</p><div id="walkStops"></div><div id="walkMap" style="height:340px;border-radius:12px;background:#eee"></div><p id="walkStatus" aria-live="polite"></p><button type="button" onclick="closeWalkMap()">地図を閉じる</button></div></div>
+<div class="panel"><h3>👟 てくてく旅行マップ</h3><button type="button" onclick="openWalkMap()">旅行マップを開く</button><div id="walkPanel" hidden><label>日程</label><select id="walkDate"></select><p>施設名・住所から位置を検索するか、地図をタップして登録できます。</p><div id="walkStops"></div><div id="walkMap" style="height:340px;border-radius:12px;background:#eee"></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0"><button type="button" onclick="playWalk()">▶ 再生</button><button type="button" onclick="pauseWalk()">一時停止</button><button type="button" onclick="resetWalk()">最初に戻る</button><select id="walkSpeed" aria-label="再生速度"><option value="0.5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option><option value="4">4倍</option></select></div><p id="walkPlayback" aria-live="polite"></p><p id="walkStatus" aria-live="polite"></p><button type="button" onclick="closeWalkMap()">地図を閉じる</button></div></div>
 
 <div id="scheduleForm" class="panel">
 
@@ -1887,7 +1887,17 @@ const $=id=>document.getElementById(id);
 function load(){if(window.L)return Promise.resolve();if(!loading)loading=new Promise((resolve,reject)=>{const css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.append(css);const script=document.createElement('script');script.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';script.onload=resolve;script.onerror=()=>{loading=null;script.remove();reject(new Error('地図を読み込めませんでした'));};document.head.append(script);});return loading;}
 function key(){return 'freeTripMap:'+getScheduleTrip().id;}
 function items(){return [...(getScheduleTrip()?.schedule?.[$('walkDate').value]||[])].sort((a,b)=>timeMinutes(a.Start)-timeMinutes(b.Start));}
-function draw(fit){layer.clearLayers();const points=[];items().forEach((item,i)=>{const c=coords[item.id];if(!Array.isArray(c)||c.length!==2||!c.every(Number.isFinite))return;points.push(c);const label=document.createElement('span');label.textContent=(i+1)+' '+item.Name;L.circleMarker(c,{radius:8,color:'#426c58',fillOpacity:.9}).addTo(layer).bindTooltip(label);});if(points.length>1)L.polyline(points,{color:'#628b70',dashArray:'6 8'}).addTo(layer);if(fit&&points.length)map.fitBounds(L.latLngBounds(points),{padding:[35,35],maxZoom:15});}
+function draw(fit){resetAnimation();layer.clearLayers();const points=[];items().forEach((item,i)=>{const c=coords[item.id];if(!Array.isArray(c)||c.length!==2||!c.every(Number.isFinite))return;points.push(c);const label=document.createElement('span');label.textContent=(i+1)+' '+item.Name;L.circleMarker(c,{radius:8,color:'#426c58',fillOpacity:.9}).addTo(layer).bindTooltip(label);});if(points.length>1)L.polyline(points,{color:'#628b70',dashArray:'6 8'}).addTo(layer);if(fit&&points.length)map.fitBounds(L.latLngBounds(points),{padding:[35,35],maxZoom:15});}
+
+let walker=null,frame=0,progress=0,last=0,route=[],running=false;
+const shoe='<svg viewBox="0 0 28 48" width="23" height="40"><path d="M5 38L2 16Q0 2 13 1Q26 0 26 15L23 39Q23 47 14 47Q5 47 5 38Z" fill="#fff9ef" stroke="#77594b"/><path d="M7 37L4 16Q2 4 14 4Q24 3 24 16L21 37Q14 43 7 37Z" fill="#cf795d"/><path d="M4 14Q14 8 24 14Q24 3 14 4Q4 3 4 14Z" fill="#fff9ef"/><path d="M9 18L19 20M9 23L19 25M10 28L18 30" stroke="white" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="14" cy="36" rx="5" ry="4" fill="#67463d"/></svg>';
+function pauseAnimation(){running=false;cancelAnimationFrame(frame);last=0;walker?.getElement()?.classList.remove('walk-running');}
+function resetAnimation(){pauseAnimation();if(walker&&map)map.removeLayer(walker);walker=null;progress=0;route=[];$('walkPlayback').textContent='';}
+function tick(t){if(!running)return;if($('walkPanel').hidden||!$('walkMap').getClientRects().length){pauseAnimation();return;}if(last)progress+=Math.min(t-last,100)*Number($('walkSpeed').value)/4500;last=t;const end=route.length-1;const i=Math.min(Math.floor(progress),end-1),f=Math.min(1,progress-i);const a=route[i].c,b=route[i+1].c;walker.setLatLng([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);const pa=map.latLngToLayerPoint(a),pb=map.latLngToLayerPoint(b);const pair=walker.getElement()?.querySelector('.walk-pair');if(pair)pair.style.transform='rotate('+ (Math.atan2(pb.y-pa.y,pb.x-pa.x)*180/Math.PI+90)+'deg)';if(progress>=end){pauseAnimation();$('walkPlayback').textContent='到着！ '+route[end].name;return;}$('walkPlayback').textContent=route[i].name+' → '+route[i+1].name;frame=requestAnimationFrame(tick);}
+window.playWalk=function(){if(!map||$('walkPanel').hidden||running)return;if(!walker||progress>=route.length-1){resetAnimation();const all=items();if(all.length<2||all.some(x=>!Array.isArray(coords[x.id])||coords[x.id].length!==2||!coords[x.id].every(Number.isFinite))){$('walkPlayback').textContent='再生するには、この日の予定を2件以上登録し、すべての位置を指定してください。';return;}route=all.map(x=>({c:coords[x.id],name:x.Name}));walker=L.marker(route[0].c,{interactive:false,zIndexOffset:1000,icon:L.divIcon({className:'walk-shoes',html:'<div class="walk-pair"><span>'+shoe+'</span><span>'+shoe+'</span></div>',iconSize:[50,50],iconAnchor:[25,25]})}).addTo(map);map.fitBounds(L.latLngBounds(route.map(x=>x.c)),{padding:[35,35],maxZoom:15});}running=true;walker.getElement()?.classList.add('walk-running');frame=requestAnimationFrame(tick);};
+window.pauseWalk=function(){pauseAnimation();if(walker)$('walkPlayback').textContent='一時停止中';};
+window.resetWalk=resetAnimation;
+
 let searchBusy=false,lastSearch=0;
 async function findPosition(item,row){
  if(searchBusy){$('walkStatus').textContent='別の場所を検索中です。';return;}
@@ -1908,7 +1918,7 @@ async function findPosition(item,row){
 function render(fit=true){selected=null;const box=$('walkStops');box.replaceChildren();items().forEach((item,i)=>{const row=document.createElement('div');row.style.cssText='padding:8px 0;border-bottom:1px solid #ddd';row.append(scheduleElement('p',(i+1)+' '+item.Start+' '+item.Name+(coords[item.id]?' ✓':'')));row.append(scheduleButton('🔍 位置を検索',()=>findPosition(item,row)));row.append(scheduleButton('地図で位置を指定',()=>{selected=item.id;$('walkStatus').textContent=item.Name+' の位置を地図でタップしてください。';}),spotLink('場所を調べる','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(item.Place||item.Name)));if(coords[item.id])row.append(scheduleButton('位置を解除',()=>{delete coords[item.id];save();render(false);}));box.append(row);});if(!items().length)box.textContent='この日の予定はまだありません。';draw(fit);$('walkStatus').textContent='点線は予定順を示す直線です。実際の道路経路ではありません。';}
 function save(){try{localStorage.setItem(key(),JSON.stringify(coords));}catch(e){alert('位置を保存できませんでした。');}}
 window.openWalkMap=async function(){const plan=getScheduleTrip();if(!plan)return;$('walkPanel').hidden=false;$('walkStatus').textContent='地図を読み込み中…';try{await load();if(getScheduleTrip()!==plan||$('walkPanel').hidden)return;try{coords=JSON.parse(localStorage.getItem(key())||'{}')||{};}catch(e){coords={};}const d=$('walkDate');d.replaceChildren();scheduleDates(plan).forEach((date,i)=>d.add(new Option((i+1)+'日目 '+date,date)));if(!map){map=L.map('walkMap').setView([36.2,138.2],5);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);layer=L.layerGroup().addTo(map);map.on('click',e=>{if(!selected)return;coords[selected]=[e.latlng.lat,e.latlng.lng];save();render(false);});}d.onchange=()=>render();map.invalidateSize();render();}catch(e){$('walkStatus').textContent='地図を読み込めませんでした。通信環境を確認して再度お試しください。';}};
-window.closeWalkMap=function(){$('walkPanel').hidden=true;selected=null;};
+window.closeWalkMap=function(){resetAnimation();$('walkPanel').hidden=true;selected=null;};
 const previous=showTripDays;showTripDays=function(id){closeWalkMap();previous(id);};
 })();
 </script>
