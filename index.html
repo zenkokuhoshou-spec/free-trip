@@ -461,8 +461,7 @@ function searchTrip(){
 }
 </script>
 
-</body>
-</html>
+
 
 <style>
 #planPage{display:none;max-width:900px;margin:auto;padding:20px 16px}
@@ -1450,6 +1449,7 @@ document.querySelectorAll("nav button")[1].onclick=function(){
 };
 </script>
 
+<script>
 const spotSource = {
 "北海道":[
 ["旭山動物園","旭川市","動物園",150],
@@ -1808,3 +1808,7 @@ window.TRAVEL_SPOTS = Object.entries(spotSource)
   searchUrl:"https://www.google.com/search?q="+encodeURIComponent(pref+" "+name+" 公式")
  }))
 );
+
+</script>
+</body>
+</html>
