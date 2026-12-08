@@ -463,3 +463,372 @@ function searchTrip(){
 
 </body>
 </html>
+
+<style>
+#planPage{display:none;max-width:900px;margin:auto;padding:20px 16px}
+#planPage textarea{width:100%;min-height:90px;padding:12px;border:1px solid #d9dfd7;border-radius:8px;font:inherit}
+.plan-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.plan-card{background:white;border:1px solid #dfe5dc;border-radius:14px;padding:16px;margin:12px 0}
+.plan-card h3{margin:0 0 10px}
+.plan-card p{font-size:13px;line-height:1.8}
+.plan-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.plan-actions button,.plan-back{
+ background:white;color:#244c43;
+ border:1px solid #ccd8ce;
+ padding:10px 14px;border-radius:8px;
+}
+.plan-actions .delete{color:#a34b45}
+.plan-summary{background:#e5ede4;border-radius:10px;padding:15px;margin:15px 0;font-size:13px;line-height:1.8}
+#planForm{display:none}
+#planForm input,#planForm select{min-width:0}
+.plan-empty{text-align:center;padding:30px 10px;color:#829087;font-size:13px}
+</style>
+
+<div id="planPage">
+<button class="plan-back" onclick="closePlanPage()">← ホームへ戻る</button>
+
+<div class="heading" style="margin-top:24px">
+<div>
+<h2>私の旅行計画</h2>
+<div class="sub">MY TRAVEL PLANS</div>
+</div>
+</div>
+
+<button class="primary" onclick="newPlan()">＋ 新しい旅行計画を作る</button>
+
+<div id="planForm" class="panel" style="margin-top:18px">
+<h3 id="planFormTitle">旅行の基本情報</h3>
+
+<label>旅行タイトル</label>
+<input id="tripTitle" placeholder="例：京都のんびり温泉旅行">
+
+<label>出発地</label>
+<input id="tripFrom" placeholder="例：東京都">
+
+<label>目的地</label>
+<input id="tripTo" placeholder="例：京都府京都市">
+
+<div class="plan-row">
+<div>
+<label>出発日</label>
+<input type="date" id="tripStart" onchange="updateTripSummary()">
+</div>
+<div>
+<label>帰宅日</label>
+<input type="date" id="tripEnd" onchange="updateTripSummary()">
+</div>
+</div>
+
+<div class="plan-row">
+<div>
+<label>大人</label>
+<input type="number" id="tripAdults" min="0" value="2" oninput="updateTripSummary()">
+</div>
+<div>
+<label>子供</label>
+<input type="number" id="tripChildren" min="0" value="0" oninput="updateTripSummary()">
+</div>
+</div>
+
+<label>乳幼児</label>
+<input type="number" id="tripBabies" min="0" value="0" oninput="updateTripSummary()">
+
+<label>主な交通手段</label>
+<select id="tripTransport">
+<option>自家用車</option>
+<option>電車・新幹線</option>
+<option>飛行機</option>
+<option>レンタカー</option>
+<option>高速バス</option>
+<option>フェリー</option>
+<option>複数の交通手段</option>
+<option>未定</option>
+</select>
+
+<label>旅行スタイル</label>
+<select id="tripStyle">
+<option>一人旅</option>
+<option>夫婦・カップル</option>
+<option>家族旅行</option>
+<option>赤ちゃん連れ</option>
+<option>友達旅行</option>
+<option>高齢者同行</option>
+<option>ペット同伴</option>
+<option>その他</option>
+</select>
+
+<label>旅行予算（全員分・円）</label>
+<input type="number" id="tripBudget" min="0" placeholder="50000" oninput="updateTripSummary()">
+
+<label>旅行の目的</label>
+<input id="tripPurpose" placeholder="温泉、観光、グルメなど">
+
+<label>メモ</label>
+<textarea id="tripMemo" placeholder="行きたい場所や希望条件など"></textarea>
+
+<div id="tripSummary" class="plan-summary"></div>
+
+<button class="primary" onclick="saveTrip()">旅行計画を保存する</button>
+<button class="plan-back" style="width:100%;margin-top:10px" onclick="document.getElementById('planForm').style.display='none'">キャンセル</button>
+</div>
+
+<div id="savedPlans"></div>
+</div>
+
+<script>
+let tripPlans=[];
+try{
+ tripPlans=JSON.parse(localStorage.getItem("freeTripPlans")||"[]");
+ if(!Array.isArray(tripPlans))tripPlans=[];
+}catch(e){tripPlans=[]}
+
+let editingTrip=null;
+
+const tripFields=[
+ "Title","From","To","Start","End",
+ "Adults","Children","Babies","Transport",
+ "Style","Budget","Purpose","Memo"
+];
+
+function tripField(name){
+ return document.getElementById("trip"+name);
+}
+
+function openPlanPage(){
+ document.querySelector("main").style.display="none";
+ document.querySelector(".hero").style.display="none";
+ document.getElementById("planPage").style.display="block";
+ renderTrips();
+ window.scrollTo(0,0);
+}
+
+function closePlanPage(){
+ document.getElementById("planPage").style.display="none";
+ document.querySelector("main").style.display="";
+ document.querySelector(".hero").style.display="";
+ window.scrollTo(0,0);
+}
+
+const originalComing=coming;
+coming=function(name){
+ if(name==="旅行計画"){
+  openPlanPage();
+ }else{
+  originalComing(name);
+ }
+};
+
+document.querySelectorAll("nav button")[0].onclick=closePlanPage;
+document.querySelectorAll("nav button")[1].onclick=function(){
+ closePlanPage();
+ go("search");
+};
+
+function newPlan(){
+ editingTrip=null;
+ tripFields.forEach(name=>tripField(name).value="");
+ tripField("Adults").value=2;
+ tripField("Children").value=0;
+ tripField("Babies").value=0;
+ tripField("Transport").value="未定";
+ tripField("Style").value="家族旅行";
+
+ document.getElementById("planFormTitle").textContent="新しい旅行計画";
+ document.getElementById("planForm").style.display="block";
+ updateTripSummary();
+ document.getElementById("planForm").scrollIntoView({behavior:"smooth"});
+}
+
+function tripDays(start,end){
+ if(!start||!end)return 0;
+ return Math.round((Date.parse(end)-Date.parse(start))/86400000)+1;
+}
+
+function updateTripSummary(){
+ const days=tripDays(tripField("Start").value,tripField("End").value);
+ const people=["Adults","Children","Babies"].reduce((sum,name)=>sum+Math.max(0,Number(tripField(name).value)||0),0);
+ const budget=Math.max(0,Number(tripField("Budget").value)||0);
+
+ let dateText=days===1?"日帰り":days>1?(days-1)+"泊"+days+"日":"日程未設定";
+
+ document.getElementById("tripSummary").textContent=
+ dateText+" ／ "+people+"名 ／ 予算 "+budget.toLocaleString()+"円"+
+ (people>0?"（1人平均 "+Math.round(budget/people).toLocaleString()+"円）":"");
+}
+
+function saveTrip(){
+ const data={};
+ tripFields.forEach(name=>data[name]=tripField(name).value.trim());
+
+ if(!data.Title||!data.To){
+  alert("旅行タイトルと目的地を入力してください。");
+  return;
+ }
+
+ const days=tripDays(data.Start,data.End);
+ if(days<1||days>365){
+  alert("正しい旅行日程を入力してください。");
+  return;
+ }
+
+ if(["Adults","Children","Babies","Budget"].some(name=>!Number.isInteger(Number(data[name]))||Number(data[name])<0)){
+  alert("人数と予算は0以上の整数で入力してください。");
+  return;
+ }
+
+ if(Number(data.Adults)+Number(data.Children)+Number(data.Babies)<1){
+  alert("旅行人数を入力してください。");
+  return;
+ }
+
+ const old=tripPlans.find(p=>p.id===editingTrip);
+
+ data.id=editingTrip||Date.now().toString();
+ data.schedule=old?.schedule||{};
+ data.updatedAt=new Date().toISOString();
+
+ const next=tripPlans.filter(p=>p.id!==data.id);
+ next.unshift(data);
+
+ try{
+  localStorage.setItem("freeTripPlans",JSON.stringify(next));
+  tripPlans=next;
+ }catch(e){
+  alert("保存できませんでした。");
+  return;
+ }
+
+ document.getElementById("planForm").style.display="none";
+ renderTrips();
+}
+
+function renderTrips(){
+ const box=document.getElementById("savedPlans");
+ box.replaceChildren();
+
+ if(!tripPlans.length){
+  const p=document.createElement("p");
+  p.className="plan-empty";
+  p.textContent="まだ旅行計画がありません。新しい旅を計画しましょう。";
+  box.appendChild(p);
+  return;
+ }
+
+ tripPlans.forEach(plan=>{
+  const card=document.createElement("div");
+  card.className="plan-card";
+
+  const title=document.createElement("h3");
+  title.textContent=plan.Title;
+  card.appendChild(title);
+
+  const days=tripDays(plan.Start,plan.End);
+  const people=Number(plan.Adults)+Number(plan.Children)+Number(plan.Babies);
+
+  const lines=[
+   "📍 "+(plan.From||"出発地未定")+" → "+plan.To,
+   "📅 "+plan.Start+" ～ "+plan.End,
+   days===1?"日帰り":(days-1)+"泊"+days+"日",
+   "人数："+people+"名",
+   "交通："+plan.Transport,
+   "予算："+Number(plan.Budget||0).toLocaleString()+"円"
+  ];
+
+  lines.forEach(line=>{
+   const p=document.createElement("p");
+   p.textContent=line;
+   p.style.margin="4px 0";
+   card.appendChild(p);
+  });
+
+  const actions=document.createElement("div");
+  actions.className="plan-actions";
+
+  const edit=document.createElement("button");
+  edit.textContent="編集する";
+  edit.onclick=()=>editTrip(plan.id);
+
+  const schedule=document.createElement("button");
+  schedule.textContent="日程を見る";
+  schedule.onclick=()=>showTripDays(plan.id);
+
+  const del=document.createElement("button");
+  del.className="delete";
+  del.textContent="削除";
+  del.onclick=()=>deleteTrip(plan.id);
+
+  actions.append(edit,schedule,del);
+  card.appendChild(actions);
+  box.appendChild(card);
+ });
+}
+
+function editTrip(id){
+ const plan=tripPlans.find(p=>p.id===id);
+ if(!plan)return;
+ editingTrip=id;
+
+ tripFields.forEach(name=>{
+  tripField(name).value=plan[name]??"";
+ });
+
+ document.getElementById("planFormTitle").textContent="旅行計画を編集";
+ document.getElementById("planForm").style.display="block";
+ updateTripSummary();
+ document.getElementById("planForm").scrollIntoView({behavior:"smooth"});
+}
+
+function deleteTrip(id){
+ if(!confirm("この旅行計画を削除しますか？"))return;
+
+ const next=tripPlans.filter(p=>p.id!==id);
+ try{
+  localStorage.setItem("freeTripPlans",JSON.stringify(next));
+  tripPlans=next;
+  if(editingTrip===id){
+   editingTrip=null;
+   document.getElementById("planForm").style.display="none";
+  }
+  renderTrips();
+ }catch(e){
+  alert("削除できませんでした。");
+ }
+}
+
+function showTripDays(id){
+ const plan=tripPlans.find(p=>p.id===id);
+ if(!plan)return;
+
+ const old=document.getElementById("tripDaysView");
+ if(old)old.remove();
+
+ const view=document.createElement("div");
+ view.id="tripDaysView";
+ view.className="panel";
+ view.style.marginTop="20px";
+
+ const h=document.createElement("h3");
+ h.textContent=plan.Title+"の日程";
+ view.appendChild(h);
+
+ const days=tripDays(plan.Start,plan.End);
+
+ for(let i=0;i<days;i++){
+  const date=new Date(Date.parse(plan.Start)+i*86400000);
+  const day=document.createElement("div");
+  day.className="plan-card";
+
+  const title=document.createElement("strong");
+  title.textContent=(i+1)+"日目 ｜ "+date.toLocaleDateString("ja-JP",{month:"long",day:"numeric",weekday:"short",timeZone:"UTC"});
+
+  const p=document.createElement("p");
+  p.textContent="まだスケジュールがありません。";
+
+  day.append(title,p);
+  view.appendChild(day);
+ }
+
+ document.getElementById("savedPlans").appendChild(view);
+ view.scrollIntoView({behavior:"smooth"});
+}
+</script>
