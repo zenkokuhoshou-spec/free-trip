@@ -1,0 +1,51 @@
+name: AdSense repair validation
+on:
+  push:
+    branches: [adsense-quality-20261224]
+permissions:
+  contents: write
+jobs:
+  repair:
+    if: "!contains(github.event.head_commit.message, '[validated-repair]')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply and verify site changes
+        run: python3 tools/adsense_repair.py
+      - name: Smoke-test published HTML in Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8080 --bind 127.0.0.1 >/tmp/site-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for attempt in {1..15}; do curl -fsS http://127.0.0.1:8080/ -o /dev/null && break || sleep 1; done
+          chrome="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          for viewport in 390,844 1280,720; do
+            timeout 55s "$chrome" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --disable-background-networking --no-proxy-server --host-resolver-rules='MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1' --window-size="$viewport" --virtual-time-budget=3000 --dump-dom http://127.0.0.1:8080/ > /tmp/root-dom.html 2>/tmp/chrome.log
+            grep -q '<title' /tmp/root-dom.html
+            grep -q 'index,follow' /tmp/root-dom.html
+            echo "Root render OK: $viewport"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,subprocess
+          from urllib.parse import urlparse
+          root=Path("sitemap.xml").read_text()
+          for url in re.findall(r"<loc>(.*?)</loc>",root):
+              path=urlparse(url).path
+              if path=='/': continue
+              if not path.endswith('/') and not Path(path.lstrip('/')).is_file(): path+='.html'
+              subprocess.run(["curl","-fsS","http://127.0.0.1:8080"+path,"-o","/tmp/check.html"],check=True)
+              assert '<h1' in Path("/tmp/check.html").read_text()
+              print("Guide HTTP OK:", path)
+          PY
+      - name: Commit validated HTML changes to repair branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -u
+          if git diff --cached --quiet; then echo 'No changes'; exit 0; fi
+          git commit -m "[validated-repair] Apply verified HTML metadata and navigation updates"
+          git push origin HEAD:adsense-quality-20261224
