@@ -263,8 +263,8 @@ gtag('config', 'G-JXVWWR0TC2');
 
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://travel.isekai-kuji.com/">
-</head>
-<body><nav id="quality-guides-nav-20261224" aria-label="サイトの実践ガイド" style="box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;max-width:900px;width:calc(100% - 24px);margin:12px auto;padding:10px 14px;background:#fff;color:#26413a;border:1px solid #cedcd7;border-radius:12px;font:15px/1.6 system-ui,sans-serif;flex-shrink:0"><span>使い方・計画のヒント</span><a href="/guides/" style="color:#245e4c;font-weight:700;text-decoration:underline">実践ガイドを読む</a></nav>
+<style>.ux-travel-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:440px;margin:18px auto 0}.ux-travel-actions button{grid-column:1/-1;margin:0}.ux-travel-actions a{color:#294a3b;background:#fff;border:1px solid #d1ded6;border-radius:10px;text-decoration:none;text-align:center;font-size:14px;padding:11px 6px;font-weight:700}.ux-travel-actions a:last-child{grid-column:1/-1}.ux-trip-filter{border:1px solid #d4ddd8;border-radius:10px;padding:10px 12px;margin:10px 0}.ux-trip-filter summary{font-weight:700;cursor:pointer;padding:4px 0}#autoTrip,#search,#tools{scroll-margin-top:70px}</style></head>
+<body>
 
 <header>
  <div class="logo">自由旅行<small>FREE TRIP</small></div>
@@ -275,13 +275,11 @@ gtag('config', 'G-JXVWWR0TC2');
  <small>YOUR JOURNEY, YOUR RULES.</small>
  <h1>旅は、もっと<br>自由でいい。</h1>
  <p>行きたい場所へ、好きな時間に。<br>あなただけの旅行を、ここから。</p>
- <button class="primary" onclick="go('search')">
-  旅の行き先を探す →
- </button>
+ <div class="ux-travel-actions"><button class="primary" onclick="go('search')">旅行先を探す</button><a href="#autoTrip">おまかせプラン</a><a href="#tools">旅行便利ツール</a><a href="/guides/">旅行ガイド</a></div>
 </div>
 
 <main>
-<section id="autoTrip"><div class="heading"><div><h2>🎲 おまかせ旅行プラン</h2><div class="sub">LET'S FIND YOUR NEXT TRIP</div></div></div><div class="panel"><label>旅行先</label><select id="autoRegion"><option value="">全国からおまかせ</option></select><label>日数</label><select id="autoDays"><option value="1">日帰り</option><option value="2">1泊2日</option><option value="3">2泊3日</option></select><label>出発日</label><input type="date" id="autoDate"><label>テーマ</label><select id="autoTheme"><option>おまかせ</option><option>自然・絶景</option><option>歴史・文化</option><option>グルメ</option><option>体験・レジャー</option></select><label for="autoPace">旅行のペース</label><select id="autoPace"><option value="slow">のんびり（1〜2か所）</option><option value="normal" selected>標準（2〜3か所）</option><option value="busy">たっぷり観光（3〜4か所）</option></select><label>予算（全員分・円、目標額）</label><input type="number" min="0" id="autoBudget" placeholder="指定なし"><button class="primary" onclick="makeAutoTrip(false)">条件付きおまかせ</button><button class="plan-back" onclick="makeAutoTrip(true)">🎲 完全おまかせ旅行</button><div id="autoResult" aria-live="polite"></div></div></section>
+
 
 <section id="search">
  <div class="heading">
@@ -311,12 +309,13 @@ gtag('config', 'G-JXVWWR0TC2');
   </select>
   <label for="spotKeyword">観光地名・市町村名</label>
 <input id="spotKeyword" placeholder="例：清水寺、京都市" type="search">
-<label for="spotCategory">カテゴリー</label><select id="spotCategory"><option value="">すべて</option></select>
-<label for="spotDuration">滞在時間の目安</label><select id="spotDuration"><option value="">指定なし</option><option value="15">15分以内</option><option value="30">30分以内</option><option value="45">45分以内</option><option value="60">60分以内</option><option value="90">90分以内</option><option value="120">2時間以内</option><option value="180">3時間以内</option><option value="240">4時間以内</option><option value="360">6時間以内</option><option value="480">8時間以内</option></select>
+<details class="ux-trip-filter"><summary>さらに条件を絞る</summary><label for="spotCategory">カテゴリー</label><select id="spotCategory"><option value="">すべて</option></select>
+<label for="spotDuration">滞在時間の目安</label><select id="spotDuration"><option value="">指定なし</option><option value="15">15分以内</option><option value="30">30分以内</option><option value="45">45分以内</option><option value="60">60分以内</option><option value="90">90分以内</option><option value="120">2時間以内</option><option value="180">3時間以内</option><option value="240">4時間以内</option><option value="360">6時間以内</option><option value="480">8時間以内</option></select></details>
 <button class="primary search-btn" onclick="searchTrip()">旅行先を検索する</button>
   <div id="result"></div>
  </div>
 </section>
+<section id="autoTrip"><div class="heading"><div><h2>🎲 おまかせ旅行プラン</h2><div class="sub">LET'S FIND YOUR NEXT TRIP</div></div></div><div class="panel"><label>旅行先</label><select id="autoRegion"><option value="">全国からおまかせ</option></select><label>日数</label><select id="autoDays"><option value="1">日帰り</option><option value="2">1泊2日</option><option value="3">2泊3日</option></select><label>出発日</label><input type="date" id="autoDate"><label>テーマ</label><select id="autoTheme"><option>おまかせ</option><option>自然・絶景</option><option>歴史・文化</option><option>グルメ</option><option>体験・レジャー</option></select><label for="autoPace">旅行のペース</label><select id="autoPace"><option value="slow">のんびり（1〜2か所）</option><option value="normal" selected>標準（2〜3か所）</option><option value="busy">たっぷり観光（3〜4か所）</option></select><label>予算（全員分・円、目標額）</label><input type="number" min="0" id="autoBudget" placeholder="指定なし"><button class="primary" onclick="makeAutoTrip(false)">条件付きおまかせ</button><button class="plan-back" onclick="makeAutoTrip(true)">🎲 完全おまかせ旅行</button><div id="autoResult" aria-live="polite"></div></div></section>
 
 <section id="tools">
  <div class="heading">
